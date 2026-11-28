@@ -1,0 +1,30 @@
+name: latido
+
+# Cada 5 minutos le pide al backend que corra las tareas programadas vencidas (el hosting no tiene cron).
+# GitHub puede atrasar los disparos programados varios minutos en horas de carga; el backend corre lo vencido igual.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: latido
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Disparar tareas
+        env:
+          TICK_URL: ${{ secrets.TICK_URL }}
+          TICK_TOKEN: ${{ secrets.TICK_TOKEN }}
+        run: |
+          code=$(curl -sS -o resp.json -w '%{http_code}' -X POST --max-time 60 \
+            -H "Authorization: Bearer ${TICK_TOKEN}" -H 'Accept: application/json' \
+            "${TICK_URL}?source=github-actions")
+          echo "HTTP ${code}"
+          jq -c '{status: .data.status, ran: .data.ran, failed: .data.failed, left: .data.left_for_next, error: .error.app_code}' resp.json || true
+          # 409 = ya hay un disparo en curso: no es un error.
+          if [ "$code" != "200" ] && [ "$code" != "409" ]; then exit 1; fi

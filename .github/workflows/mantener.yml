@@ -1,0 +1,21 @@
+name: mantener
+
+# GitHub apaga los workflows programados de un repo público tras 60 días sin actividad. Un commit vacío al mes lo evita.
+on:
+  schedule:
+    - cron: '17 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name 'latido'
+          git config user.email 'latido@users.noreply.github.com'
+          git commit --allow-empty -m "mantener $(date -u +%Y-%m)"
+          git push
