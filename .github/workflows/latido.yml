@@ -1,5 +1,6 @@
 name: latido
 
+# El hosting compartido quita la cabecera Authorization: la clave va en X-Authorization.
 # Cada 5 minutos le pide al backend que corra las tareas programadas vencidas (el hosting no tiene cron).
 # GitHub puede atrasar los disparos programados varios minutos en horas de carga; el backend corre lo vencido igual.
 on:
@@ -22,7 +23,7 @@ jobs:
           TICK_TOKEN: ${{ secrets.TICK_TOKEN }}
         run: |
           code=$(curl -sS -o resp.json -w '%{http_code}' -X POST --max-time 60 \
-            -H "Authorization: Bearer ${TICK_TOKEN}" -H 'Accept: application/json' \
+            -H "X-Authorization: Bearer ${TICK_TOKEN}" -H 'Accept: application/json' \
             "${TICK_URL}?source=github-actions")
           echo "HTTP ${code}"
           jq -c '{status: .data.status, ran: .data.ran, failed: .data.failed, left: .data.left_for_next, error: .error.app_code}' resp.json || true
